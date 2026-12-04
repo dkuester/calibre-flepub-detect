@@ -1,7 +1,13 @@
 # FlePubDetect — Fixed-Layout EPUB Detection for Calibre
 
-Erkennt Fixed-Layout EPUBs (Comics, Manga, Bilderbücher, Graphic Novels)
-in deiner Calibre-Bibliothek und pflegt eine Custom Column `#fixed_layout`.
+Calibre has no built-in way to identify or filter Fixed Layout EPUBs
+(pre-paginated comics, manga, picture books, graphic novels).  If your
+library contains many such titles, there is no way to tell them apart
+from reflowable EPUBs — until now.
+
+FlePubDetect scans your library, detects Fixed Layout EPUBs using multiple
+methods (OPF metadata, content analysis), and maintains a Yes/No custom
+column `#fixed_layout` that you can filter, sort, and search on.
 
 ## Installation
 

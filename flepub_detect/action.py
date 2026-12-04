@@ -67,10 +67,14 @@ class FlePubDetectAction(InterfaceAction):
             pass
 
     def _set_icon(self):
+        p1 = ('M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 '
+              '2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z')
+        p2 = 'M10 9h8v2h-8zm0 3h4v2h-4zm0-6h8v2h-8z'
         svg = (
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
-            '<path fill="#666" d="M4 2h12l4 4v16H4V2zm2 2v16h12V7h-3V4H6z"/>'
-            '<path fill="#999" d="M7 11h10v1H7zm0 3h10v1H7zm0 3h7v1H7z"/>'
+            '<svg xmlns="http://www.w3.org/2000/svg"'
+            ' width="24" height="24" viewBox="0 0 24 24">'
+            f'<path fill="#555" d="{p1}"/>'
+            f'<path fill="#888" d="{p2}"/>'
             '</svg>'
         )
         pm = QPixmap()

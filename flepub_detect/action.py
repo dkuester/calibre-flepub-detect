@@ -47,7 +47,6 @@ class FlePubDetectAction(InterfaceAction):
 
     def genesis(self):
         """Called once when the plugin loads."""
-        self._set_icon()
         self.qaction.setText('Fixed-Layout Scan')
         self.qaction.setToolTip(
             'Scan library for Fixed-Layout EPUBs (Comics, Manga, …)\n'
@@ -65,12 +64,6 @@ class FlePubDetectAction(InterfaceAction):
             model.data_added.connect(self._on_books_added)
         except Exception:
             pass
-
-    def _set_icon(self):
-        icon = self.gui.style().standardIcon(
-            self.gui.style().SP_FileIcon
-        )
-        self.qaction.setIcon(icon)
 
     # ── Column management ──────────────────────────────────────────────
 
@@ -109,24 +102,25 @@ class FlePubDetectAction(InterfaceAction):
         Uses direct backend SQL (faster, avoids Calibre cache issues).
         Then refreshes the GUI view.
         """
-        cc_id = self._get_column_id()
-        if cc_id is None:
-            return
-
-        db = self.gui.current_db
-        conn = db.backend.conn
-        table = f'custom_column_{cc_id}'
-
-        # Batch delete + insert
-        conn.execute(f'DELETE FROM {table}')
-        for bid, val in results.items():
-            conn.execute(f'INSERT INTO {table} (book, value) VALUES (?, ?)', (bid, val))
-
-        # Refresh the library view so the column updates immediately
         try:
-            self.gui.library_view.model().refresh()
-        except Exception:
-            pass
+            cc_id = self._get_column_id()
+            if cc_id is None:
+                return
+
+            db = self.gui.current_db
+            conn = db.backend.conn
+            table = f'custom_column_{cc_id}'
+
+            conn.execute(f'DELETE FROM {table}')
+            for bid, val in results.items():
+                conn.execute(f'INSERT INTO {table} (book, value) VALUES (?, ?)', (bid, val))
+
+            try:
+                self.gui.library_view.model().refresh()
+            except Exception:
+                pass
+        except Exception as e:
+            print(f'FlePubDetect: write error: {e}')
 
     # ── Scan logic ─────────────────────────────────────────────────────
 
@@ -247,7 +241,7 @@ class FlePubDetectAction(InterfaceAction):
             )
             msg.setIcon(QMessageBox.Information)
             msg.setStandardButtons(QMessageBox.Ok)
-            msg.show()
+            msg.exec_()
 
     # ── Import hook ────────────────────────────────────────────────────
 
@@ -291,4 +285,16 @@ class FlePubDetectAction(InterfaceAction):
         pass
 
     def _on_click(self, *args):
-        self._do_scan_all()
+        try:
+            self._do_scan_all()
+        except Exception as e:
+            import traceback
+            print(f'FlePubDetect: scan failed: {e}')
+            traceback.print_exc()
+            msg = QMessageBox(self.gui)
+            msg.setWindowTitle('Fixed-Layout Scan')
+            msg.setText('Fehler beim Scannen')
+            msg.setInformativeText(str(e))
+            msg.setIcon(QMessageBox.Critical)
+            msg.setStandardButtons(QMessageBox.Ok)
+            msg.exec_()

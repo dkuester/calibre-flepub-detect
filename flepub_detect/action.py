@@ -203,7 +203,7 @@ class FlePubDetectAction(InterfaceAction):
 
             mi = db.new_api.get_metadata(bid)
             title = mi.title if mi else f'ID {bid}'
-            pd.set_label(f'[{idx+1}/{len(epub_ids)}] {title[:60]}')
+            pd.set_msg(f'[{idx+1}/{len(epub_ids)}] {title[:60]}')
 
             path = db.new_api.field_for('path', bid)
             if not path:

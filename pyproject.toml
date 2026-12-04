@@ -23,5 +23,5 @@ line-length = 100
 select = ["E", "F", "W", "I"]
 
 [tool.coverage.run]
-source = ["flepub_detect"]
-omit = ["flepub_detect/__init__.py"]
+source = ["detection"]
+omit = []

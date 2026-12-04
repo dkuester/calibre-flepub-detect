@@ -271,9 +271,11 @@ def test_end_to_end_scan():
     rows = d.backend.conn.execute(f'SELECT book, value FROM {col_table}').fetchall()
     val_map = {r[0]: r[1] for r in rows}
     if bid_fixed:
-        _check('fixed book column = 1', val_map.get(bid_fixed) == 1, f'got {val_map.get(bid_fixed)}')
+        v1 = val_map.get(bid_fixed)
+        _check('fixed book column = 1', v1 == 1, f'got {v1}')
     if bid_normal:
-        _check('normal book column = 0', val_map.get(bid_normal) == 0, f'got {val_map.get(bid_normal)}')
+        v2 = val_map.get(bid_normal)
+        _check('normal book column = 0', v2 == 0, f'got {v2}')
 
     d.close()
     shutil.rmtree(lib_dir)

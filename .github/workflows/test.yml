@@ -28,7 +28,7 @@ jobs:
 
       - name: Test with pytest
         run: |
-          pytest tests/ -v --cov=flepub_detect --cov-report=term-missing --cov-fail-under=90
+          pytest tests/ -v --cov=detection --cov-report=term-missing --cov-fail-under=90
 
       - name: Verify ZIP builds
         run: |

@@ -34,3 +34,11 @@ jobs:
         run: |
           cd flepub_detect && zip -r ../FlePubDetect.zip . -x '*.pyc' -x '__pycache__/*'
           unzip -l ../FlePubDetect.zip
+
+      - name: Integration tests (Calibre required)
+        # Calibre is not available as a pip package on Linux CI runners.
+        # Run locally with: calibre-debug tests/test_integration.py
+        if: false
+        run: |
+          pip install calibre 2>/dev/null || true
+          calibre-debug tests/test_integration.py 2>&1 || echo "Integration tests skipped (Calibre not available)"

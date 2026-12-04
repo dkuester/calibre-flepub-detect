@@ -14,6 +14,7 @@ requires-python = ">=3.10"
 testpaths = ["tests"]
 pythonpath = ["."]
 filterwarnings = ["ignore::DeprecationWarning"]
+norecursedirs = ["tests/test_integration.py"]
 
 [tool.ruff]
 target-version = "py310"

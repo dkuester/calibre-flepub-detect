@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+FlePubDetect.zip
+.venv/
+.pytest_cache/
+.coverage
+*.egg-info/
+dist/
+build/

@@ -22,7 +22,7 @@ import os
 
 from calibre.gui2 import info_dialog
 from calibre.gui2.actions import InterfaceAction
-from PyQt5.Qt import QIcon, QMessageBox, QPixmap
+from PyQt5.Qt import QApplication, QMessageBox
 
 # Import detection logic — works both inside Calibre ZIP plugin and standalone
 try:
@@ -67,19 +67,10 @@ class FlePubDetectAction(InterfaceAction):
             pass
 
     def _set_icon(self):
-        p1 = ('M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 '
-              '2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z')
-        p2 = 'M10 9h8v2h-8zm0 3h4v2h-4zm0-6h8v2h-8z'
-        svg = (
-            '<svg xmlns="http://www.w3.org/2000/svg"'
-            ' width="24" height="24" viewBox="0 0 24 24">'
-            f'<path fill="#555" d="{p1}"/>'
-            f'<path fill="#888" d="{p2}"/>'
-            '</svg>'
+        icon = self.gui.style().standardIcon(
+            self.gui.style().SP_FileIcon
         )
-        pm = QPixmap()
-        pm.loadFromData(svg.encode())
-        self.qaction.setIcon(QIcon(pm))
+        self.qaction.setIcon(icon)
 
     # ── Column management ──────────────────────────────────────────────
 
@@ -206,10 +197,12 @@ class FlePubDetectAction(InterfaceAction):
                 was_cancelled = True
                 break
             pd.set_value(idx)
+            QApplication.processEvents()
 
             mi = db.new_api.get_metadata(bid)
             title = mi.title if mi else f'ID {bid}'
             pd.set_msg(f'[{idx+1}/{len(epub_ids)}] {title[:60]}')
+            QApplication.processEvents()
 
             path = db.new_api.field_for('path', bid)
             if not path:

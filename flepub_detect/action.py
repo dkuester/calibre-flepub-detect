@@ -22,7 +22,7 @@ import os
 
 from calibre.gui2 import info_dialog
 from calibre.gui2.actions import InterfaceAction
-from PyQt5.Qt import QIcon, QPixmap
+from PyQt5.Qt import QIcon, QMessageBox, QPixmap
 
 # Import detection logic — works both inside Calibre ZIP plugin and standalone
 try:
@@ -196,8 +196,10 @@ class FlePubDetectAction(InterfaceAction):
         results = {}
         flepub_count = 0
 
+        was_cancelled = False
         for idx, bid in enumerate(epub_ids):
             if pd._canceled():
+                was_cancelled = True
                 break
             pd.set_value(idx)
 
@@ -225,16 +227,30 @@ class FlePubDetectAction(InterfaceAction):
             if is_flepub:
                 flepub_count += 1
 
-        pd.set_value(len(epub_ids))
+        pd.close()
         self._write_results(results)
 
-        info_dialog(
-            self.gui, 'Scan abgeschlossen',
-            f'{flepub_count} Fixed-Layout EPUBs erkannt\n'
-            f'{len(results) - flepub_count} normale EPUBs\n\n'
-            'Filter: #fixed_layout:true  (Ja/Nein-Spalte)',
-            show=True
-        )
+        if was_cancelled:
+            info_dialog(
+                self.gui, 'Scan abgebrochen',
+                f'Scan wurde abgebrochen.\n'
+                f'{flepub_count} Fixed-Layout EPUBs bisher erkannt.\n\n'
+                'Einfach nochmal klicken, um fortzufahren.',
+                show=True
+            )
+        else:
+            msg = QMessageBox(self.gui)
+            msg.setWindowTitle('Fixed-Layout Scan')
+            msg.setText(
+                f'<b>{flepub_count}</b> Fixed-Layout EPUBs erkannt<br>'
+                f'<b>{len(results) - flepub_count}</b> normale EPUBs'
+            )
+            msg.setInformativeText(
+                'Filter: <code>#fixed_layout:true</code>  (Ja/Nein-Spalte)'
+            )
+            msg.setIcon(QMessageBox.Information)
+            msg.setStandardButtons(QMessageBox.Ok)
+            msg.show()
 
     # ── Import hook ────────────────────────────────────────────────────
 

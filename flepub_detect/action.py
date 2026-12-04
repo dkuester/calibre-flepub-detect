@@ -197,7 +197,7 @@ class FlePubDetectAction(InterfaceAction):
         flepub_count = 0
 
         for idx, bid in enumerate(epub_ids):
-            if pd.wasCanceled():
+            if pd._canceled():
                 break
             pd.set_value(idx)
 

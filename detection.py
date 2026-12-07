@@ -10,7 +10,7 @@ import re
 import zipfile
 
 
-def check_flepub(epub_path):
+def check_fxl(epub_path):
     """Returns (is_fixed, signals, detail)."""
     try:
         z = zipfile.ZipFile(epub_path)

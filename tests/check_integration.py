@@ -1,5 +1,5 @@
 """
-Integration tests for FlePubDetect.
+Integration tests for FXLDetect.
 
 Tests the full plugin workflow using a real Calibre library:
 1. Create a temp library
@@ -26,7 +26,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from calibre.ebooks.metadata.book.base import Metadata
 from calibre.library import db
 
-from detection import check_flepub
+from detection import check_fxl
 
 # ── Synthetische EPUBs bauen (gleiche Helfer wie conftest.py) ────────────────
 
@@ -105,7 +105,7 @@ def _check(label, condition, detail=''):
 
 
 def test_detection_on_file():
-    """check_flepub on synthetic EPUB files (via temp dir)."""
+    """check_fxl on synthetic EPUB files (via temp dir)."""
     lib_dir = tempfile.mkdtemp(suffix='_flepub_test')
 
     # Fixed-layout EPUB (Kobo-style)
@@ -130,10 +130,10 @@ def test_detection_on_file():
         f.write(normal_data)
 
     # Test
-    is_fixed, sigs, _ = check_flepub(fixed_path)
+    is_fixed, sigs, _ = check_fxl(fixed_path)
     _check('fixed-layout EPUB detected', is_fixed, f'signals={sigs}')
 
-    is_normal, _, _ = check_flepub(normal_path)
+    is_normal, _, _ = check_fxl(normal_path)
     _check('normal EPUB not detected', not is_normal)
 
     shutil.rmtree(lib_dir)
@@ -235,7 +235,7 @@ def test_end_to_end_scan():
         dirp = os.path.join(lib_dir, path)
         epubs = [f for f in os.listdir(dirp) if f.endswith('.epub')]
         if epubs:
-            is_fixed, _, _ = check_flepub(os.path.join(dirp, epubs[0]))
+            is_fixed, _, _ = check_fxl(os.path.join(dirp, epubs[0]))
             if is_fixed:
                 bid_fixed = bid
             else:
@@ -307,14 +307,14 @@ def test_add_book_from_bytes():
     fmt = d.new_api.has_format(bid, 'EPUB')
     _check('EPUB format stored', fmt is True)
 
-    # Pfad finden und check_flepub ausführen
+    # Pfad finden und check_fxl ausführen
     path = d.new_api.field_for('path', bid)
     dirp = os.path.join(lib_dir, path)
     epubs = [f for f in os.listdir(dirp) if f.endswith('.epub')]
     _check('EPUB file exists', len(epubs) > 0)
 
     if epubs:
-        is_fixed, sigs, _ = check_flepub(os.path.join(dirp, epubs[0]))
+        is_fixed, sigs, _ = check_fxl(os.path.join(dirp, epubs[0]))
         _check('detected as fixed-layout', is_fixed, f'signals={sigs}')
 
     d.close()
@@ -325,7 +325,7 @@ def test_add_book_from_bytes():
 
 if __name__ == '__main__':
     import calibre.constants as cconst
-    print('FlePubDetect Integration Tests')
+    print('FXLDetect Integration Tests')
     print(f'Calibre: {cconst.__version__}')
     print(f'Python:  {sys.version}')
     print()

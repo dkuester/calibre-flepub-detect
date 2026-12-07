@@ -2,7 +2,7 @@
 Property-based and edge-case tests for detection.py.
 
 Generates random valid EPUB structures and verifies that:
-1. check_flepub never crashes
+1. check_fxl never crashes
 2. Fixed-layout indicators are consistently detected
 3. No false positives from unusual but valid EPUB structures
 
@@ -19,7 +19,7 @@ import zipfile
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-from detection import check_flepub
+from detection import check_fxl
 
 # ── Random EPUB generator ────────────────────────────────────────────────────
 
@@ -136,14 +136,14 @@ class TestPropertyBased:
     """Randomised property tests: detection never crashes, is consistent."""
 
     def test_random_epubs_never_crash(self, tmp_path):
-        """100 random EPUBs — check_flepub never raises."""
+        """100 random EPUBs — check_fxl never raises."""
         rng = random.Random(42)
         for i in range(100):
             data = _random_epub(rng)
             epub = tmp_path / f'r{i}.epub'
             epub.write_bytes(data)
             try:
-                is_fixed, signals, detail = check_flepub(str(epub))
+                is_fixed, signals, detail = check_fxl(str(epub))
                 # Basic sanity: result is consistent
                 assert isinstance(is_fixed, bool)
                 assert isinstance(signals, list)
@@ -160,8 +160,8 @@ class TestPropertyBased:
         data = _random_epub(rng)
         epub = tmp_path / 'test.epub'
         epub.write_bytes(data)
-        r1, s1, _ = check_flepub(str(epub))
-        r2, s2, _ = check_flepub(str(epub))
+        r1, s1, _ = check_fxl(str(epub))
+        r2, s2, _ = check_fxl(str(epub))
         assert r1 == r2
         assert s1 == s2
 
@@ -173,7 +173,7 @@ class TestPropertyBased:
             epub = tmp_path / f't{i}.epub'
             epub.write_bytes(data)
             # Must never crash (detection may return False for small books)
-            check_flepub(str(epub))  # noqa
+            check_fxl(str(epub))  # noqa
 
 
 class TestEdgeCases:
@@ -189,7 +189,7 @@ class TestEdgeCases:
           <metadata/></package>''')
         z.writestr('OPS/content.opf', opf)
         z.close()
-        is_fixed, sigs, detail = check_flepub(str(zpath))
+        is_fixed, sigs, detail = check_fxl(str(zpath))
         assert is_fixed is False
         assert isinstance(detail, str)
 
@@ -204,7 +204,7 @@ class TestEdgeCases:
           <spine></spine></package>''')
         z.writestr('OPS/content.opf', opf)
         z.close()
-        is_fixed, sigs, detail = check_flepub(str(zpath))
+        is_fixed, sigs, detail = check_fxl(str(zpath))
         assert is_fixed is False
         # Level 1 signals still work with no xhtml files
         assert 'unreadable' not in detail
@@ -223,7 +223,7 @@ class TestEdgeCases:
           <spine></spine></package>''')
         z.writestr('OPS/content.opf', opf)
         z.close()
-        is_fixed, sigs, _ = check_flepub(str(zpath))
+        is_fixed, sigs, _ = check_fxl(str(zpath))
         assert is_fixed is True, f'signals={sigs}'
         assert any('pre-paginated' in s for s in sigs)
 
@@ -254,7 +254,7 @@ class TestEdgeCases:
         z.writestr('OPS/c2.xhtml', '<html><body><p>Text 2</p></body></html>')
         z.writestr('OPS/c3.xhtml', '<html><body><p>Text 3</p></body></html>')
         z.close()
-        is_fixed, sigs, _ = check_flepub(str(zpath))
+        is_fixed, sigs, _ = check_fxl(str(zpath))
         assert is_fixed is False, f'signals={sigs}'
 
     def test_german_umlauts_in_path(self, tmp_path):
@@ -275,7 +275,7 @@ class TestEdgeCases:
         z.close()
         with open(path, 'wb') as f:
             f.write(buf.getvalue())
-        is_fixed, _, _ = check_flepub(str(path))
+        is_fixed, _, _ = check_fxl(str(path))
         assert is_fixed is False  # No crash, correct result
 
     def test_japanese_epub(self, tmp_path):
@@ -309,7 +309,7 @@ class TestEdgeCases:
             )
             z.writestr(f'OPS/{name}.xhtml', html)
         z.close()
-        is_fixed, sigs, _ = check_flepub(str(zpath))
+        is_fixed, sigs, _ = check_fxl(str(zpath))
         assert is_fixed is True
         assert any('fixed-layout=true' in s for s in sigs)
         assert any('page-spread' in s for s in sigs)
@@ -320,9 +320,9 @@ class TestZIPBuild:
 
     def test_zip_contains_all_files(self):
         repo_root = os.path.join(os.path.dirname(__file__), '..')
-        zip_path = os.path.join(repo_root, 'FlePubDetect.zip')
+        zip_path = os.path.join(repo_root, 'FXLDetect.zip')
         if not os.path.exists(zip_path):
-            pytest.skip('ZIP not built — run: cd flepub_detect && zip ...')
+            pytest.skip('ZIP not built — run: cd fxldetect && zip ...')
 
         z = zipfile.ZipFile(zip_path)
         names = z.namelist()
@@ -336,7 +336,7 @@ class TestZIPBuild:
 
     def test_zip_python_valid(self):
         repo_root = os.path.join(os.path.dirname(__file__), '..')
-        zip_path = os.path.join(repo_root, 'FlePubDetect.zip')
+        zip_path = os.path.join(repo_root, 'FXLDetect.zip')
         if not os.path.exists(zip_path):
             pytest.skip('ZIP not built')
 

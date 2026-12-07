@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-FlePubDetect — Calibre Action Plugin
+FXLDetect — Calibre Action Plugin
 
 Detects Fixed-Layout (FXL) EPUBs — comics, manga, picture books —
 via OPF metadata and content analysis. Maintains a user-configurable
@@ -9,7 +9,7 @@ Yes/No custom column.
 Usage:
   - Toolbar button: scan entire library
   - Auto-scan after import (via data_added signal)
-  - Column name configurable via Preferences → Plugins → FlePubDetect
+  - Column name configurable via Preferences → Plugins → FXLDetect
 
 License: MIT
 """
@@ -22,15 +22,15 @@ from PyQt5.Qt import QApplication, QDialog, QMessageBox
 
 # Import detection logic
 try:
-    from calibre_plugins.flepub_detect.detection import check_flepub
+    from calibre_plugins.fxldetect.detection import check_fxl
 except ImportError:
-    from detection import check_flepub
+    from detection import check_fxl
 
-from calibre_plugins.flepub_detect.config import ConfigWidget, get_config
+from calibre_plugins.fxldetect.config import ConfigWidget, get_config
 
 
-class FlePubDetectAction(InterfaceAction):
-    name = 'FlePub Detect'
+class FXLDetectAction(InterfaceAction):
+    name = 'FXLDetect'
     action_spec = ('FXL Scan', None, 'Scan library for FXL EPUBs', None)
     action_type = 'global'
 
@@ -81,14 +81,14 @@ class FlePubDetectAction(InterfaceAction):
 
             # Backward compat: detect old #fixed_layout column
             if '#fixed_layout' in fm and self._col_key != '#fixed_layout':
-                print('FlePubDetect: using existing #fixed_layout column')
+                print('FXLDetect: using existing #fixed_layout column')
                 cfg = get_config()
                 cfg['column_label'] = 'fixed_layout'
                 cfg['column_name'] = 'FXL (Fixed Layout)'
 
             return self._col_key in fm
         except Exception as e:
-            print(f'FlePubDetect: _ensure_column: {e}')
+            print(f'FXLDetect: _ensure_column: {e}')
             return False
 
     def _ask_and_create_column(self):
@@ -110,7 +110,7 @@ class FlePubDetectAction(InterfaceAction):
             )
             return True
         except Exception as e:
-            print(f'FlePubDetect: could not create column: {e}')
+            print(f'FXLDetect: could not create column: {e}')
             info_dialog(
                 self.gui, 'Fehler',
                 f'Spalte konnte nicht angelegt werden:\n{e}',
@@ -146,7 +146,7 @@ class FlePubDetectAction(InterfaceAction):
             except Exception:
                 pass
         except Exception as e:
-            print(f'FlePubDetect: write error: {e}')
+            print(f'FXLDetect: write error: {e}')
 
     # ── Scan logic ──────────────────────────────────────────────────────
 
@@ -169,7 +169,7 @@ class FlePubDetectAction(InterfaceAction):
             if not epubs:
                 results[bid] = 0
                 continue
-            is_fxl, _, _ = check_flepub(os.path.join(dirpath, epubs[0]))
+            is_fxl, _, _ = check_fxl(os.path.join(dirpath, epubs[0]))
             results[bid] = 1 if is_fxl else 0
         return results
 
@@ -229,7 +229,7 @@ class FlePubDetectAction(InterfaceAction):
             if not epubs:
                 results[bid] = 0
                 continue
-            is_fxl, _, _ = check_flepub(os.path.join(dirpath, epubs[0]))
+            is_fxl, _, _ = check_fxl(os.path.join(dirpath, epubs[0]))
             results[bid] = 1 if is_fxl else 0
             if is_fxl:
                 fxl_count += 1
@@ -298,7 +298,7 @@ class FlePubDetectAction(InterfaceAction):
             self._do_scan_all()
         except Exception as e:
             import traceback
-            print(f'FlePubDetect: scan failed: {e}')
+            print(f'FXLDetect: scan failed: {e}')
             traceback.print_exc()
             msg = QMessageBox(self.gui)
             msg.setWindowTitle('FXL Scan')

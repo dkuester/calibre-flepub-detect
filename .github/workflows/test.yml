@@ -24,7 +24,7 @@ jobs:
           if [ -f requirements-dev.txt ]; then pip install -r requirements-dev.txt; fi
 
       - name: Lint with ruff
-        run: ruff check flepub_detect/ tests/
+        run: ruff check fxldetect/ tests/
 
       - name: Test with pytest
         run: |
@@ -32,8 +32,8 @@ jobs:
 
       - name: Verify ZIP builds
         run: |
-          cd flepub_detect && zip -r ../FlePubDetect.zip . -x '*.pyc' -x '__pycache__/*'
-          unzip -l ../FlePubDetect.zip
+          cd fxldetect && zip -r ../FXLDetect.zip . -x '*.pyc' -x '__pycache__/*'
+          unzip -l ../FXLDetect.zip
 
       - name: Integration tests (Calibre required)
         # Calibre is not available as a pip package on Linux CI runners.

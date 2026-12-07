@@ -1,5 +1,5 @@
 """
-Configuration dialog for FlePubDetect.
+Configuration dialog for FXLDetect.
 
 Allows the user to choose which custom column to use for FXL detection.
 """
@@ -10,7 +10,7 @@ from PyQt5.Qt import QDialog, QDialogButtonBox, QFormLayout, QLabel, QLineEdit, 
 def get_config():
     """Return the JSONConfig object for this plugin."""
     from calibre.utils.config import JSONConfig
-    c = JSONConfig('plugins/flepub_detect')
+    c = JSONConfig('plugins/fxldetect')
     c.defaults['column_label'] = 'fxl'
     c.defaults['column_name'] = 'FXL (Fixed Layout)'
     c.defaults['column_type'] = 'bool'
@@ -25,12 +25,12 @@ class ConfigWidget(QDialog):
         self.plugin_action = plugin_action
         self.config = get_config()
 
-        self.setWindowTitle('FlePubDetect — Einstellungen')
+        self.setWindowTitle('FXLDetect — Einstellungen')
         self.setMinimumWidth(400)
 
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel(
-            'Wähle die Custom Column, die FlePubDetect verwenden soll.\n'
+            'Wähle die Custom Column, die FXLDetect verwenden soll.\n'
             'Die Spalte wird beim ersten Scan automatisch angelegt,\n'
             'falls sie noch nicht existiert.'
         ))

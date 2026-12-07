@@ -22,6 +22,40 @@ except ImportError:
     from localization import _
 
 
+def _load_icon():
+    """Load images/page.png from the plugin ZIP or development directory."""
+    import os
+    import zipfile
+
+    from PyQt5.Qt import QIcon, QPixmap
+
+    # When loaded from a ZIP, __file__ points inside the ZIP
+    # Try __file__ as the ZIP path first, then fall back to dev path
+    plugin_dir = os.path.dirname(os.path.abspath(__file__))
+
+    if plugin_dir.endswith('.zip'):
+        # Loaded from ZIP — try __file__ or plugin_dir
+        for path in (os.path.abspath(__file__), plugin_dir):
+            if os.path.isfile(path) or zipfile.is_zipfile(path):
+                with zipfile.ZipFile(path) as z:
+                    try:
+                        data = z.read('images/page.png')
+                        pixmap = QPixmap()
+                        pixmap.loadFromData(data)
+                        return QIcon(pixmap)
+                    except KeyError:
+                        pass
+
+    # Dev path: images/ next to __init__.py
+    path = os.path.join(os.path.dirname(__file__), 'images', 'page.png')
+    if os.path.exists(path):
+        pixmap = QPixmap(path)
+        if not pixmap.isNull():
+            return QIcon(pixmap)
+
+    return QIcon()
+
+
 class FXLDetectPlugin(InterfaceActionBase):
     name                = 'FXLDetect'
     description         = (

@@ -83,9 +83,6 @@ def test_backward_compat():
     cid = d.backend.conn.execute("SELECT id FROM custom_columns WHERE label='fixed_layout'").fetchone()[0]
     d.backend.conn.execute(f'CREATE TABLE custom_column_{cid} (id INTEGER PRIMARY KEY, book INTEGER NOT NULL, value INTEGER NOT NULL DEFAULT 0)')
     cfg = get_config()
-    # With default 'fxl' label, old column shouldn't match — but
-    # JSONConfig persists across test runs, so the label might have
-    # been changed. Check for the known test columns instead.
     row_fxl = d.backend.conn.execute(
         'SELECT id FROM custom_columns WHERE label = ?',
         ('fxl',)
@@ -99,6 +96,34 @@ def test_backward_compat():
     check('old #fixed_layout found', row_old is not None)
     d.close(); shutil.rmtree(lib)
     return True
+
+
+def test_action_imports():
+    """Verify that action.py and __init__.py can be imported without ImportError.
+
+    This catches missing Calibre API functions (like get_icons) or wrong
+    import paths before the plugin is activated in Calibre.
+    """
+    # Test 1: action.py — simulate Calibre's ZIP import path
+    import importlib
+    import sys as _sys
+    _sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'fxldetect'))
+
+    try:
+        import action as _action
+        check('action.py imports without ImportError', True)
+    except ImportError as e:
+        check('action.py imports without ImportError', False, str(e))
+    except Exception as e:
+        check('action.py imports without ImportError', False,
+              f'{type(e).__name__}: {e}')
+
+    # Test 2: _load_icon() — must not crash
+    try:
+        from fxldetect import _load_icon
+        check('_load_icon exists', callable(_load_icon))
+    except ImportError as e:
+        check('_load_icon exists', False, str(e))
 
 
 # ── Main ─────────────────────────────────────────────────────────────────────
@@ -116,6 +141,7 @@ if __name__ == '__main__':
         ('detection', test_detection),
         ('column lifecycle', test_column_lifecycle),
         ('backward compat', test_backward_compat),
+        ('action imports', test_action_imports),
     ]
 
     for name, func in tests:

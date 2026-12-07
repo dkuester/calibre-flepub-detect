@@ -2,9 +2,13 @@
 Configuration dialog for FXLDetect.
 
 Allows the user to choose which custom column to use for FXL detection.
+
+Used in two contexts:
+1. Preferences → Plugins → FXLDetect → Anpassen (no own buttons — Calibre adds them)
+2. First-scan dialog (wrapped in a standalone QDialog with buttons)
 """
 
-from PyQt5.Qt import QDialog, QDialogButtonBox, QFormLayout, QLabel, QLineEdit, QVBoxLayout
+from PyQt5.Qt import QDialog, QDialogButtonBox, QFormLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
 
 
 def get_config():
@@ -17,60 +21,73 @@ def get_config():
     return c
 
 
-class ConfigWidget(QDialog):
-    """Configuration dialog shown via Preferences → Plugins."""
+class ConfigWidget(QWidget):
+    """Configuration widget (no own buttons — Calibre adds them via Preferences)."""
 
     def __init__(self, plugin_action=None):
-        QDialog.__init__(self)
+        QWidget.__init__(self)
         self.plugin_action = plugin_action
         self.config = get_config()
 
-        self.setWindowTitle('FXLDetect — Einstellungen')
-        self.setMinimumWidth(400)
-
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel(
-            'Wähle die Custom Column, die FXLDetect verwenden soll.\n'
-            'Die Spalte wird beim ersten Scan automatisch angelegt,\n'
-            'falls sie noch nicht existiert.'
+            'Choose the custom column that FXLDetect should use.\n'
+            'The column will be created on first scan.'
         ))
 
         form = QFormLayout()
-
         self.label_edit = QLineEdit(self.config['column_label'])
-        self.label_edit.setPlaceholderText('z.B. fxl')
-        form.addRow('Spalten-Label:', self.label_edit)
+        self.label_edit.setPlaceholderText('e.g. fxl')
+        form.addRow('Column label:', self.label_edit)
 
         self.name_edit = QLineEdit(self.config['column_name'])
-        self.name_edit.setPlaceholderText('z.B. FXL (Fixed Layout)')
-        form.addRow('Spalten-Name:', self.name_edit)
-
+        self.name_edit.setPlaceholderText('e.g. FXL (Fixed Layout)')
+        form.addRow('Column name:', self.name_edit)
         layout.addLayout(form)
 
         layout.addWidget(QLabel(
-            'Hinweis: Das Label ist der interne Name (z.B. #fxl).\n'
-            'Der Name wird in der Spaltenüberschrift angezeigt.\n'
-            'Filter in Calibre: <label>:true  (z.B. #fxl:true)'
+            'The label is the internal name (e.g. #fxl).\n'
+            'The name appears in the column header.\n'
+            'Filter in Calibre: <label>:true  (e.g. #fxl:true)'
         ))
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.Ok | QDialogButtonBox.Cancel
-        )
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
-
     def accept(self):
+        """Called by Calibre when OK is clicked in Preferences, or manually."""
         label = self.label_edit.text().strip()
         name = self.name_edit.text().strip()
         if not label:
             from calibre.gui2 import error_dialog
-            error_dialog(self, 'Fehler',
-                         'Das Spalten-Label darf nicht leer sein.',
+            error_dialog(self, 'Error',
+                         'Column label cannot be empty.',
                          show=True)
-            return
+            return False
         if not name:
             name = label
         self.config['column_label'] = label
         self.config['column_name'] = name
-        QDialog.accept(self)
+        return True
+
+
+def show_config_dialog(parent=None):
+    """Show the config as a standalone dialog with OK/Cancel.
+
+    Used on first scan when no column exists yet.
+    Returns True if user confirmed, False if cancelled.
+    """
+    dialog = QDialog(parent)
+    dialog.setWindowTitle('FXLDetect — Column Setup')
+    dialog.setMinimumWidth(400)
+
+    layout = QVBoxLayout(dialog)
+    widget = ConfigWidget()
+    layout.addWidget(widget)
+
+    buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+    buttons.accepted.connect(dialog.accept)
+    buttons.rejected.connect(dialog.reject)
+    layout.addWidget(buttons)
+
+    if dialog.exec_() != QDialog.Accepted:
+        return False
+
+    return widget.accept()

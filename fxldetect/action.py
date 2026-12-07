@@ -18,7 +18,7 @@ import os
 
 from calibre.gui2 import info_dialog
 from calibre.gui2.actions import InterfaceAction
-from PyQt5.Qt import QApplication, QDialog, QMessageBox
+from PyQt5.Qt import QApplication, QMessageBox
 
 # Import detection logic
 try:
@@ -26,7 +26,7 @@ try:
 except ImportError:
     from detection import check_fxl
 
-from calibre_plugins.fxldetect.config import ConfigWidget, get_config
+from calibre_plugins.fxldetect.config import get_config, show_config_dialog
 
 
 class FXLDetectAction(InterfaceAction):
@@ -96,8 +96,7 @@ class FXLDetectAction(InterfaceAction):
 
         Returns True if the column was created, False if the user cancelled.
         """
-        dlg = ConfigWidget()
-        if dlg.exec_() != QDialog.Accepted:
+        if not show_config_dialog(self.gui):
             return False
 
         db = self.gui.current_db

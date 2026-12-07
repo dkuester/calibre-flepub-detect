@@ -86,7 +86,16 @@ class FXLDetectAction(InterfaceAction):
                 cfg['column_label'] = 'fixed_layout'
                 cfg['column_name'] = 'FXL (Fixed Layout)'
 
-            return self._col_key in fm
+            if self._col_key in fm:
+                return True
+
+            # Fallback: check raw SQL (field_metadata cache can be stale)
+            conn = db.backend.conn
+            row = conn.execute(
+                'SELECT id FROM custom_columns WHERE label = ?',
+                (self._col_label,)
+            ).fetchone()
+            return row is not None
         except Exception as e:
             print(f'FXLDetect: _ensure_column: {e}')
             return False
@@ -107,22 +116,40 @@ class FXLDetectAction(InterfaceAction):
             db.new_api.create_custom_column(
                 self._col_label, self._col_name, 'bool', False
             )
+            # Verify via raw SQL (field_metadata cache is stale after create)
+            conn = db.backend.conn
+            row = conn.execute(
+                'SELECT id FROM custom_columns WHERE label = ?',
+                (self._col_label,)
+            ).fetchone()
+            if row is None:
+                raise RuntimeError(f'Column #{self._col_label} was not created')
             return True
         except Exception as e:
             print(f'FXLDetect: could not create column: {e}')
             info_dialog(
-                self.gui, 'Fehler',
-                f'Spalte konnte nicht angelegt werden:\n{e}',
+                self.gui, 'Error',
+                f'Column could not be created:\n{e}',
                 show=True
             )
             return False
 
     def _get_column_id(self):
+        """Find column ID via field_metadata or raw SQL fallback."""
         try:
             fm = self.gui.current_db.new_api.field_metadata
             if self._col_key in fm:
                 return fm[self._col_key]['id']
-            return None
+        except Exception:
+            pass
+        # Fallback: raw SQL (works even if field_metadata cache is stale)
+        try:
+            conn = self.gui.current_db.backend.conn
+            row = conn.execute(
+                'SELECT id FROM custom_columns WHERE label = ?',
+                (self._col_label,)
+            ).fetchone()
+            return row[0] if row else None
         except Exception:
             return None
 

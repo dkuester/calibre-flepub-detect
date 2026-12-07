@@ -27,6 +27,7 @@ except ImportError:
     from detection import check_fxl
 
 from calibre_plugins.fxldetect.config import get_config, show_config_dialog
+from calibre_plugins.fxldetect.localization import _
 
 
 class FXLDetectAction(InterfaceAction):
@@ -51,11 +52,12 @@ class FXLDetectAction(InterfaceAction):
     # ── Genesis ─────────────────────────────────────────────────────────
 
     def genesis(self):
-        self.qaction.setText('FXL Scan')
-        self.qaction.setToolTip(
+        self.qaction.setText(_('FXL Scan'))
+        self.qaction.setToolTip(_(
             'Scan library for Fixed-Layout EPUBs (Comics, Manga, ...)\n'
-            f'Uses column #{self._col_label} (Yes/No).'
-        )
+            'Uses column #{label} (Yes/No).',
+            label=self._col_label
+        ))
         self.qaction.triggered.connect(self._on_click)
 
         try:
@@ -128,8 +130,8 @@ class FXLDetectAction(InterfaceAction):
         except Exception as e:
             print(f'FXLDetect: could not create column: {e}')
             info_dialog(
-                self.gui, 'Error',
-                f'Column could not be created:\n{e}',
+                self.gui, _('Error'),
+                _('Column could not be created:\n{msg}', msg=str(e)),
                 show=True
             )
             return False
@@ -224,8 +226,8 @@ class FXLDetectAction(InterfaceAction):
                 epub_ids.append(bid)
 
         if not epub_ids:
-            info_dialog(self.gui, 'No EPUBs',
-                        'No EPUBs found in the library.', show=True)
+            info_dialog(self.gui, _('No EPUBs'),
+                        _('No EPUBs found in the library.'), show=True)
             return
 
         # Disable button during scan -- processEvents() can trigger
@@ -234,7 +236,7 @@ class FXLDetectAction(InterfaceAction):
 
         from calibre.gui2.dialogs.progress import ProgressDialog
         pd = ProgressDialog(
-            'FXL Scan', 'Scanning EPUBs for Fixed-Layout...',
+            'FXL Scan', _('Scanning EPUBs for Fixed-Layout...'),
             max=len(epub_ids), parent=self.gui
         )
         pd.show()
@@ -265,22 +267,23 @@ class FXLDetectAction(InterfaceAction):
 
         if was_cancelled[0]:
             info_dialog(
-                self.gui, 'Scan cancelled',
-                f'Scan was cancelled.\n'
-                f'{fxl_count} FXL EPUBs found so far.\n\n'
-                'Click again to continue.',
+                self.gui, _('Scan cancelled'),
+                _('Scan was cancelled.\n'
+                  '{count} FXL EPUBs found so far.\n\n'
+                  'Click again to continue.',
+                  count=fxl_count),
                 show=True
             )
         else:
             msg = QMessageBox(self.gui)
-            msg.setWindowTitle('FXL Scan')
+            msg.setWindowTitle(_('FXL Scan'))
             msg.setText(
-                f'<b>{fxl_count}</b> FXL EPUBs found<br>'
-                f'<b>{len(results) - fxl_count}</b> reflowable EPUBs'
+                _('{fxl} FXL EPUBs found', fxl=fxl_count) + '<br>'
+                + _('{other} reflowable EPUBs', other=len(results) - fxl_count)
             )
             msg.setInformativeText(
-                f'Filter: <code>#{self._col_label}:true</code>  '
-                '(Yes/No column)'
+                _('Filter: {filter}  (Yes/No column)',
+                  filter=f'<code>#{self._col_label}:true</code>')
             )
             msg.setIcon(QMessageBox.Information)
             msg.setStandardButtons(QMessageBox.Ok)
@@ -336,7 +339,7 @@ class FXLDetectAction(InterfaceAction):
             traceback.print_exc()
             msg = QMessageBox(self.gui)
             msg.setWindowTitle('FXL Scan')
-            msg.setText('Scan failed')
+            msg.setText(_('Scan failed'))
             msg.setInformativeText(str(e))
             msg.setIcon(QMessageBox.Critical)
             msg.setStandardButtons(QMessageBox.Ok)

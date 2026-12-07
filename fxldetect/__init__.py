@@ -15,6 +15,7 @@ Lizenz: MIT
 """
 
 from calibre.customize import InterfaceActionBase
+from calibre_plugins.fxldetect.localization import _
 
 
 class FXLDetectPlugin(InterfaceActionBase):
@@ -39,4 +40,4 @@ class FXLDetectPlugin(InterfaceActionBase):
 
     def save_settings(self, config_widget):
         if not config_widget.accept():
-            raise ValueError('Invalid settings')
+            raise ValueError(_('Invalid settings'))

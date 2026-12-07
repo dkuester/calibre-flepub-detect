@@ -12,7 +12,10 @@ _ui_lang = None
 def _get_lang():
     global _ui_lang
     if _ui_lang is None:
-        _ui_lang = prefs.get('language', 'en')
+        try:
+            _ui_lang = prefs['language']
+        except Exception:
+            _ui_lang = 'en'
     return _ui_lang
 
 

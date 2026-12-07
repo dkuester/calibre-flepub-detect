@@ -158,7 +158,7 @@ class FXLDetectAction(InterfaceAction):
             cc_id = self._get_column_id()
             if cc_id is None:
                 return
-            if not isinstance(cc_id, int):
+            if not isinstance(cc_id, int) or cc_id <= 0:
                 print(f'FXLDetect: invalid column ID: {cc_id!r}')
                 return
             db = self.gui.current_db
@@ -228,6 +228,10 @@ class FXLDetectAction(InterfaceAction):
                         'No EPUBs found in the library.', show=True)
             return
 
+        # Disable button during scan -- processEvents() can trigger
+        # re-entrancy if the user clicks again.
+        self.qaction.setEnabled(False)
+
         from calibre.gui2.dialogs.progress import ProgressDialog
         pd = ProgressDialog(
             'FXL Scan', 'Scanning EPUBs for Fixed-Layout...',
@@ -236,6 +240,7 @@ class FXLDetectAction(InterfaceAction):
         pd.show()
 
         was_cancelled = [False]
+        results = {}
 
         def on_progress(idx, bid):
             if pd.canceled:
@@ -249,8 +254,11 @@ class FXLDetectAction(InterfaceAction):
             pd.set_msg(f'[{idx+1}/{len(epub_ids)}] {title[:60]}')
             QApplication.processEvents()
 
-        results = self._scan_books(epub_ids, progress_callback=on_progress)
-        pd.close()
+        try:
+            results = self._scan_books(epub_ids, progress_callback=on_progress)
+        finally:
+            self.qaction.setEnabled(True)
+            pd.close()
 
         fxl_count = sum(1 for v in results.values() if v)
         self._write_results(results)

@@ -287,7 +287,7 @@ class FXLDetectAction(InterfaceAction):
             )
             msg.setIcon(QMessageBox.Information)
             msg.setStandardButtons(QMessageBox.Ok)
-            msg.exec_()
+            msg.exec()
 
     # ── Import hook ─────────────────────────────────────────────────────
 
@@ -343,4 +343,4 @@ class FXLDetectAction(InterfaceAction):
             msg.setInformativeText(str(e))
             msg.setIcon(QMessageBox.Critical)
             msg.setStandardButtons(QMessageBox.Ok)
-            msg.exec_()
+            msg.exec()

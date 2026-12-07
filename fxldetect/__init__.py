@@ -15,7 +15,11 @@ Lizenz: MIT
 """
 
 from calibre.customize import InterfaceActionBase
-from calibre_plugins.fxldetect.localization import _
+
+try:
+    from calibre_plugins.fxldetect.localization import _
+except ImportError:
+    from localization import _
 
 
 class FXLDetectPlugin(InterfaceActionBase):

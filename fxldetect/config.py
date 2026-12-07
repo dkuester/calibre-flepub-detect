@@ -8,7 +8,10 @@ Used in two contexts:
 2. First-scan dialog (wrapped in a standalone QDialog with buttons)
 """
 
-from calibre_plugins.fxldetect.localization import _
+try:
+    from calibre_plugins.fxldetect.localization import _
+except ImportError:
+    from localization import _
 from PyQt5.Qt import QDialog, QDialogButtonBox, QFormLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
 
 
@@ -83,12 +86,14 @@ def show_config_dialog(parent=None):
     widget = ConfigWidget()
     layout.addWidget(widget)
 
-    buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+    buttons = QDialogButtonBox(
+        QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+    )
     buttons.accepted.connect(dialog.accept)
     buttons.rejected.connect(dialog.reject)
     layout.addWidget(buttons)
 
-    if dialog.exec_() != QDialog.Accepted:
+    if dialog.exec() != QDialog.DialogCode.Accepted:
         return False
 
     return widget.accept()

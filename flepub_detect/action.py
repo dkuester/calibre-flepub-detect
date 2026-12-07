@@ -18,7 +18,7 @@ import os
 
 from calibre.gui2 import info_dialog
 from calibre.gui2.actions import InterfaceAction
-from PyQt5.Qt import QApplication, QMessageBox
+from PyQt5.Qt import QApplication, QDialog, QMessageBox
 
 # Import detection logic
 try:
@@ -26,7 +26,7 @@ try:
 except ImportError:
     from detection import check_flepub
 
-from calibre_plugins.flepub_detect.config import get_config
+from calibre_plugins.flepub_detect.config import ConfigWidget, get_config
 
 
 class FlePubDetectAction(InterfaceAction):
@@ -57,7 +57,6 @@ class FlePubDetectAction(InterfaceAction):
             f'Pflegt Spalte #{self._col_label} (Ja/Nein).'
         )
         self.qaction.triggered.connect(self._on_click)
-        self._column_ensured = False
 
         try:
             model = self.gui.library_view.model()
@@ -68,34 +67,56 @@ class FlePubDetectAction(InterfaceAction):
     # ── Column management ───────────────────────────────────────────────
 
     def _ensure_column(self):
-        """Create the configured custom column if it doesn't exist.
+        """Check if the configured column exists.
 
-        Backward-compat: if the old #fixed_layout column exists, use that
-        label instead of creating a new one.
+        Handles backward-compat: detects old #fixed_layout column and
+        migrates the config to use it.
+        Returns True if column exists, False otherwise.
         """
         try:
             db = self.gui.current_db
             if db is None:
-                return
+                return False
             fm = db.new_api.field_metadata
 
             # Backward compat: detect old #fixed_layout column
-            if '#fixed_layout' in fm and self._col_key not in fm:
-                print('FlePubDetect: migrating old #fixed_layout column')
+            if '#fixed_layout' in fm and self._col_key != '#fixed_layout':
+                print('FlePubDetect: using existing #fixed_layout column')
                 cfg = get_config()
                 cfg['column_label'] = 'fixed_layout'
                 cfg['column_name'] = 'FXL (Fixed Layout)'
 
-            if self._col_key in fm:
-                self._column_ensured = True
-                return
+            return self._col_key in fm
+        except Exception as e:
+            print(f'FlePubDetect: _ensure_column: {e}')
+            return False
 
+    def _ask_and_create_column(self):
+        """Show a dialog asking for the column name, then create it.
+
+        Returns True if the column was created, False if the user cancelled.
+        """
+        dlg = ConfigWidget()
+        if dlg.exec_() != QDialog.Accepted:
+            return False
+
+        db = self.gui.current_db
+        if db is None:
+            return False
+
+        try:
             db.new_api.create_custom_column(
                 self._col_label, self._col_name, 'bool', False
             )
-            self._column_ensured = True
+            return True
         except Exception as e:
             print(f'FlePubDetect: could not create column: {e}')
+            info_dialog(
+                self.gui, 'Fehler',
+                f'Spalte konnte nicht angelegt werden:\n{e}',
+                show=True
+            )
+            return False
 
     def _get_column_id(self):
         try:
@@ -153,8 +174,12 @@ class FlePubDetectAction(InterfaceAction):
         return results
 
     def _do_scan_all(self):
-        self._ensure_column()
         db = self.gui.current_db
+
+        # Ensure column exists — ask user if not
+        if not self._ensure_column():
+            if not self._ask_and_create_column():
+                return  # user cancelled
 
         all_ids = list(db.new_api.all_book_ids())
         epub_ids = []

@@ -29,3 +29,13 @@ class FlePubDetectPlugin(InterfaceActionBase):
     version             = (1, 0, 0)
     minimum_calibre_version = (5, 0, 0)
     actual_plugin       = 'calibre_plugins.flepub_detect.action:FlePubDetectAction'
+
+    def is_customizable(self):
+        return True
+
+    def config_widget(self):
+        from calibre_plugins.flepub_detect.config import ConfigWidget
+        return ConfigWidget()
+
+    def save_settings(self, config_widget):
+        config_widget.accept()

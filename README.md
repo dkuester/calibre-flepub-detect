@@ -47,7 +47,7 @@ Einstellungen → Pluglinge → FXLDetect → Anpassen.
 
 ```bash
 git clone https://github.com/dkuester/calibre-flepub-detect.git
-cd calibre-flepub-detect/fxldetect
+cd calibre-fxldetect/fxldetect
 zip -r ../FXLDetect.zip . -x '*.pyc' -x '__pycache__/*'
 ```
 

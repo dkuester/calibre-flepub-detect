@@ -20,9 +20,9 @@ from calibre.customize import InterfaceActionBase
 class FXLDetectPlugin(InterfaceActionBase):
     name                = 'FXLDetect'
     description         = (
-        'Erkennt Fixed-Layout EPUBs (Comics, Manga, Bilderbücher) '
-        'anhand von OPF-Metadaten und Content-Analyse. '
-        'Pflegt Custom Column #fixed_layout (Ja/Nein).'
+        'Detects Fixed-Layout EPUBs (Comics, Manga, Picture Books) '
+        'via OPF metadata and content analysis. '
+        'Maintains a custom column #fxl (Yes/No).'
     )
     supported_platforms = ['windows', 'osx', 'linux']
     author              = 'Daniel Küster'
@@ -35,7 +35,8 @@ class FXLDetectPlugin(InterfaceActionBase):
 
     def config_widget(self):
         from calibre_plugins.fxldetect.config import ConfigWidget
-        return ConfigWidget()
+        return ConfigWidget(self)
 
     def save_settings(self, config_widget):
-        config_widget.accept()
+        if not config_widget.accept():
+            raise ValueError('Invalid settings')

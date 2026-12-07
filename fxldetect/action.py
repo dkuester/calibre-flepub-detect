@@ -9,18 +9,18 @@ Yes/No custom column.
 Usage:
   - Toolbar button: scan entire library
   - Auto-scan after import (via data_added signal)
-  - Column name configurable via Preferences → Plugins → FXLDetect
+  - Column name configurable via Preferences -> Plugins -> FXLDetect
 
 License: MIT
 """
 
 import os
+import traceback
 
 from calibre.gui2 import info_dialog
 from calibre.gui2.actions import InterfaceAction
 from PyQt5.Qt import QApplication, QMessageBox
 
-# Import detection logic
 try:
     from calibre_plugins.fxldetect.detection import check_fxl
 except ImportError:
@@ -53,8 +53,8 @@ class FXLDetectAction(InterfaceAction):
     def genesis(self):
         self.qaction.setText('FXL Scan')
         self.qaction.setToolTip(
-            'Scan library for Fixed-Layout EPUBs (Comics, Manga, …)\n'
-            f'Pflegt Spalte #{self._col_label} (Ja/Nein).'
+            'Scan library for Fixed-Layout EPUBs (Comics, Manga, ...)\n'
+            f'Uses column #{self._col_label} (Yes/No).'
         )
         self.qaction.triggered.connect(self._on_click)
 
@@ -158,6 +158,9 @@ class FXLDetectAction(InterfaceAction):
             cc_id = self._get_column_id()
             if cc_id is None:
                 return
+            if not isinstance(cc_id, int):
+                print(f'FXLDetect: invalid column ID: {cc_id!r}')
+                return
             db = self.gui.current_db
             conn = db.backend.conn
             table = f'custom_column_{cc_id}'
@@ -173,10 +176,16 @@ class FXLDetectAction(InterfaceAction):
                 pass
         except Exception as e:
             print(f'FXLDetect: write error: {e}')
+            traceback.print_exc()
 
     # ── Scan logic ──────────────────────────────────────────────────────
 
     def _scan_books(self, book_ids, progress_callback=None):
+        """Scan a list of book IDs for FXL. Returns {book_id: 0|1}.
+
+        If progress_callback is provided, it is called as
+        progress_callback(current_index, book_id) after each book.
+        """
         db = self.gui.current_db
         lib_path = self.gui.library_path
         results = {}
@@ -202,7 +211,7 @@ class FXLDetectAction(InterfaceAction):
     def _do_scan_all(self):
         db = self.gui.current_db
 
-        # Ensure column exists — ask user if not
+        # Ensure column exists -- ask user if not
         if not self._ensure_column():
             if not self._ask_and_create_column():
                 return  # user cancelled
@@ -215,26 +224,23 @@ class FXLDetectAction(InterfaceAction):
                 epub_ids.append(bid)
 
         if not epub_ids:
-            info_dialog(self.gui, 'Keine EPUBs',
-                        'Keine EPUBs in der Bibliothek gefunden.', show=True)
+            info_dialog(self.gui, 'No EPUBs',
+                        'No EPUBs found in the library.', show=True)
             return
 
         from calibre.gui2.dialogs.progress import ProgressDialog
         pd = ProgressDialog(
-            'FXL Scan', 'Scanne EPUBs auf Fixed-Layout…',
+            'FXL Scan', 'Scanning EPUBs for Fixed-Layout...',
             max=len(epub_ids), parent=self.gui
         )
         pd.show()
 
-        lib_path = self.gui.library_path
-        results = {}
-        fxl_count = 0
-        was_cancelled = False
+        was_cancelled = [False]
 
-        for idx, bid in enumerate(epub_ids):
+        def on_progress(idx, bid):
             if pd.canceled:
-                was_cancelled = True
-                break
+                was_cancelled[0] = True
+                return
             pd.set_value(idx)
             QApplication.processEvents()
 
@@ -243,44 +249,30 @@ class FXLDetectAction(InterfaceAction):
             pd.set_msg(f'[{idx+1}/{len(epub_ids)}] {title[:60]}')
             QApplication.processEvents()
 
-            path = db.new_api.field_for('path', bid)
-            if not path:
-                results[bid] = 0
-                continue
-            dirpath = os.path.join(lib_path, path)
-            if not os.path.isdir(dirpath):
-                results[bid] = 0
-                continue
-            epubs = [f for f in os.listdir(dirpath) if f.endswith('.epub')]
-            if not epubs:
-                results[bid] = 0
-                continue
-            is_fxl, _, _ = check_fxl(os.path.join(dirpath, epubs[0]))
-            results[bid] = 1 if is_fxl else 0
-            if is_fxl:
-                fxl_count += 1
-
+        results = self._scan_books(epub_ids, progress_callback=on_progress)
         pd.close()
+
+        fxl_count = sum(1 for v in results.values() if v)
         self._write_results(results)
 
-        if was_cancelled:
+        if was_cancelled[0]:
             info_dialog(
-                self.gui, 'Scan abgebrochen',
-                f'Scan wurde abgebrochen.\n'
-                f'{fxl_count} FXL EPUBs bisher erkannt.\n\n'
-                'Einfach nochmal klicken, um fortzufahren.',
+                self.gui, 'Scan cancelled',
+                f'Scan was cancelled.\n'
+                f'{fxl_count} FXL EPUBs found so far.\n\n'
+                'Click again to continue.',
                 show=True
             )
         else:
             msg = QMessageBox(self.gui)
             msg.setWindowTitle('FXL Scan')
             msg.setText(
-                f'<b>{fxl_count}</b> FXL EPUBs erkannt<br>'
+                f'<b>{fxl_count}</b> FXL EPUBs found<br>'
                 f'<b>{len(results) - fxl_count}</b> reflowable EPUBs'
             )
             msg.setInformativeText(
                 f'Filter: <code>#{self._col_label}:true</code>  '
-                '(Ja/Nein-Spalte)'
+                '(Yes/No column)'
             )
             msg.setIcon(QMessageBox.Information)
             msg.setStandardButtons(QMessageBox.Ok)
@@ -293,6 +285,13 @@ class FXLDetectAction(InterfaceAction):
             return
         try:
             db = self.gui.current_db
+            if db is None:
+                return
+
+            # Ensure column exists before trying to write results
+            if not self._ensure_column():
+                return
+
             new_ids = set()
             for row in rows:
                 if isinstance(row, (list, tuple)) and len(row) >= 2:
@@ -301,6 +300,7 @@ class FXLDetectAction(InterfaceAction):
                     new_ids.add(row)
             if not new_ids:
                 return
+
             epub_ids = []
             for bid in new_ids:
                 fmts = db.new_api.field_for('formats', bid)
@@ -308,11 +308,12 @@ class FXLDetectAction(InterfaceAction):
                     epub_ids.append(bid)
             if not epub_ids:
                 return
+
             results = self._scan_books(epub_ids)
             if results:
                 self._write_results(results)
         except Exception:
-            pass
+            traceback.print_exc()
 
     # ── Callbacks ───────────────────────────────────────────────────────
 
@@ -323,12 +324,11 @@ class FXLDetectAction(InterfaceAction):
         try:
             self._do_scan_all()
         except Exception as e:
-            import traceback
             print(f'FXLDetect: scan failed: {e}')
             traceback.print_exc()
             msg = QMessageBox(self.gui)
             msg.setWindowTitle('FXL Scan')
-            msg.setText('Fehler beim Scannen')
+            msg.setText('Scan failed')
             msg.setInformativeText(str(e))
             msg.setIcon(QMessageBox.Critical)
             msg.setStandardButtons(QMessageBox.Ok)

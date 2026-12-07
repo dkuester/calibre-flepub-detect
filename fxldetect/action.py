@@ -17,7 +17,7 @@ License: MIT
 import os
 import traceback
 
-from calibre.gui2 import info_dialog
+from calibre.gui2 import get_icons, info_dialog
 from calibre.gui2.actions import InterfaceAction
 from PyQt5.Qt import QApplication, QMessageBox
 
@@ -59,6 +59,11 @@ class FXLDetectAction(InterfaceAction):
             label=self._col_label
         ))
         self.qaction.triggered.connect(self._on_click)
+
+        # Icon aus dem Calibre-Theme (bündig mit anderen Toolbar-Buttons)
+        icon = get_icons('page.png', 'book.png')
+        if not icon.isNull():
+            self.qaction.setIcon(icon)
 
         try:
             model = self.gui.library_view.model()
